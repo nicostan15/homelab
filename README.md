@@ -1,0 +1,77 @@
+# homelab
+
+My home server. Started out as a way to stream movies, turned into a small lab where I mostly mess around with networking and security.
+
+Everything runs on one mini PC with Proxmox. Every service lives in its own LXC container, so I can break things without taking the rest down with it.
+
+## Hardware
+
+- Mini PC with an Intel i5-12450H
+- 20 GB RAM
+- 512 GB NVMe SSD (+ 1 TB hard drive for media and backups)
+- Regular TP-Link router, nothing special
+
+## What's running
+
+| Container | What it does |
+|---|---|
+| Pi-hole | DNS for the whole house, blocks ads and trackers. Also local names like `jellyfin.thuis` |
+| Jellyfin | Streaming movies and shows, with hardware transcoding on the iGPU (Intel QSV) |
+| Dashboard | [Homepage](https://gethomepage.dev) with all services, temperatures, power usage and buttons. Caddy in front as reverse proxy |
+| Wazuh | SIEM. Collects logs from every container and the host, sends alerts and blocks attackers |
+| Honeypot | OpenCanary pretending to be a NAS. Nobody should ever go there, so every touch is suspicious |
+| Greenbone | Vulnerability scanner. Scans the whole network every Monday and is turned off the rest of the week |
+| Backup Server | Proxmox Backup Server, daily incremental backups with deduplication |
+| Minecraft | Paper server with Crafty as admin panel. Java and Bedrock players (consoles too) can play together through Geyser |
+| iSponsorBlockTV | Skips sponsored segments in YouTube on the Apple TV |
+
+Remote access goes through Tailscale, no ports are open on the router.
+
+## Security
+
+The security side is the part I spent the most time on. Short version:
+
+- **Wazuh** with an agent on every container and on the Proxmox host
+- **Custom detection rules**, for the honeypot and to filter out false positives caused by LXC
+- **Active response**: an SSH brute force or a login attempt on the honeypot gets the IP blocked for 10 minutes on every machine at once
+- **Honeypot** with fake services (FTP, SSH, Telnet, a NAS login page, MySQL, VNC, Redis)
+- **Weekly scan** with Greenbone, the report shows up as a short summary on my phone
+- **Hardened SSH**: weak MAC algorithms disabled, found by my own scan
+- **Pi-hole** also blocks adult sites for the whole network
+
+More in [docs/security.md](docs/security.md).
+
+## Backups
+
+Every night a backup goes to Proxmox Backup Server. It only stores what changed, so 24 GB worth of backups takes up about 5 GB. After that the whole datastore is synced encrypted (rclone crypt) to OneDrive. Every Saturday the backup server checks that everything is still readable.
+
+More in [docs/backups.md](docs/backups.md).
+
+## Maintenance
+
+- **Updates**: on the first Sunday of the month a script updates the host and every container. It takes a snapshot first and sends a summary afterwards
+- **Notifications** through [ntfy](https://ntfy.sh): container down, disk almost full, backup failed, attack detected…
+- **Disk health** with Scrutiny (SMART), every 6 hours
+- **Power modes**: at night the CPU runs in power-saving mode without turbo, during the day it's allowed to boost. Can also be switched with buttons on the dashboard
+
+## Folders
+
+```
+configs/
+  proxmox/     scripts on the host: updates, alerts, API for the dashboard
+  dashboard/   Homepage, Caddy and docker-compose
+  wazuh/       custom rules, active response, ntfy integration
+  honeypot/    OpenCanary config
+  greenbone/   weekly scan and summary
+  backup/      backup jobs and the OneDrive hook
+docs/          explanations
+```
+
+Passwords and tokens are replaced with `<PLACEHOLDERS>`. The comments and messages in the scripts are in Dutch, since the notifications go to my own phone.
+
+## What I learned
+
+- How a SIEM works and how much noise you get if you don't tune it. On day one I had almost 500 alerts about "hidden files" that are just normal inside an LXC container
+- That a vulnerability scan also finds things in your own setup (weak SSH settings, an exposed `.git` folder in Pi-hole)
+- How reverse proxies, cookies and https fit together. Wazuh and the backup server didn't work behind Caddy at first because their login cookie was `Secure` and I was using plain http
+- Backups only matter if you actually check them

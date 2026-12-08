@@ -1,0 +1,40 @@
+title: Thuisserver
+description: Proxmox thuisserver
+language: nl
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+cardBlur: xl
+hideVersion: true
+useEqualHeights: true
+target: _blank
+layout:
+  Server:
+    icon: mdi-server-network
+    style: row
+    columns: 2
+  Stand wisselen:
+    icon: mdi-lightning-bolt
+    style: row
+    columns: 5
+  Jellyfin:
+    icon: mdi-television-play
+    style: row
+    columns: 1
+  Media:
+    icon: mdi-play-circle
+    style: row
+    columns: 3
+  Netwerk:
+    icon: mdi-lan
+    style: row
+    columns: 2
+  Handig:
+    icon: mdi-toolbox
+    style: row
+    columns: 2
+  Opslag:
+    icon: mdi-database
+    style: row
+    columns: 2

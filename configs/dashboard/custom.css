@@ -1,0 +1,40 @@
+html, body, #page_wrapper {
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 0%, rgba(59,130,246,.22), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 95% 15%, rgba(168,85,247,.20), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 50% 110%, rgba(20,184,166,.18), transparent 60%),
+    #0b1120 !important;
+  background-attachment: fixed !important;
+}
+#page_container { max-width: 1400px; margin: 0 auto; }
+.service-card, .bookmark {
+  background: rgba(30,41,59,.55) !important;
+  border: 1px solid rgba(148,163,184,.12) !important;
+  border-radius: 14px !important;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.service-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(96,165,250,.45) !important;
+  box-shadow: 0 8px 30px -12px rgba(59,130,246,.45);
+}
+.service-group-name, .bookmark-group-name {
+  font-size: .95rem !important; letter-spacing: .08em; text-transform: uppercase;
+  color: #93c5fd !important; font-weight: 600;
+}
+.service-block { background: rgba(15,23,42,.55) !important; border-radius: 10px !important; }
+.service-block > div:first-child { font-size: 1.05rem; font-weight: 600; color: #f1f5f9; }
+#information-widgets { border-bottom: 1px solid rgba(148,163,184,.12) !important; padding-bottom: .75rem; }
+.information-widget-greeting span { 
+  background: linear-gradient(90deg,#60a5fa,#a78bfa,#2dd4bf); -webkit-background-clip: text; background-clip: text; color: transparent !important; font-weight: 700;
+}
+.bk-btn {
+  position: absolute; top: 12px; right: 12px; z-index: 5;
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  color: #bfdbfe; background: rgba(59,130,246,.18); border: 1px solid rgba(96,165,250,.45);
+  transition: background .15s ease, transform .15s ease;
+}
+.bk-btn:hover { background: rgba(59,130,246,.35); transform: translateY(-1px); }
+.bk-onder { top: auto; bottom: 10px; }
+li.service:has(> .bk-onder) > div { padding-bottom: 34px; }
+.bk-onder { bottom: 16px; }

@@ -1,0 +1,300 @@
+- Server:
+    - Proxmox:
+        icon: proxmox.png
+        href: http://proxmox.thuis
+        description: i5-12450H · 16 GB · NVMe 512 GB
+        ping: 192.168.0.2
+        widget:
+          type: proxmox
+          url: https://192.168.0.2:8006
+          username: root@pam!dashboard
+          password: <API_TOKEN>
+          node: pve
+    - Systeem:
+        icon: mdi-chip
+        description: Live, elke 15 sec.
+        widget:
+          type: customapi
+          url: https://192.168.0.2:8006/api2/json/nodes/pve/status
+          refreshInterval: 15000
+          headers:
+            Authorization: PVEAPIToken=root@pam!dashboard=<PROXMOX_API_TOKEN>
+          mappings:
+            - field: {data: uptime}
+              label: Aan sinds
+              format: duration
+            - field: {data: {loadavg: 0}}
+              label: Load
+            - field: {data: {memory: used}}
+              label: RAM
+              format: bytes
+            - field: {data: {swap: used}}
+              label: Swap
+              format: bytes
+    - Temperatuur:
+        icon: mdi-thermometer
+        description: Live, elke 10 sec.
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 10000
+          mappings:
+            - field: cpu_package
+              label: CPU
+              format: number
+              suffix: "°C"
+            - field: cpu_core_max
+              label: Heetste core
+              format: number
+              suffix: "°C"
+            - field: nvme
+              label: SSD
+              format: number
+              suffix: "°C"
+            - field: board
+              label: Bord
+              format: number
+              suffix: "°C"
+    - Stroomstand:
+        icon: mdi-fan
+        description: Schema en handmatige keuze
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 10000
+          mappings:
+            - field: stand
+              label: Nu
+            - field: bron
+              label: Ingesteld
+            - field: schema
+              label: Schema
+            - field: volgende
+              label: Volgende wissel
+    - Verbruik en kosten:
+        icon: mdi-lightning-bolt-circle
+        description: Gemeten CPU + geschatte rest, € 0,30/kWh
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 10000
+          mappings:
+            - field: verbruik_nu
+              label: Nu
+            - field: vandaag
+              label: Vandaag
+            - field: per_maand
+              label: Per maand
+            - field: per_jaar
+              label: Per jaar
+    - Schijfgezondheid:
+        icon: scrutiny.png
+        href: http://schijven.thuis
+        description: SSD-controle elke 6 uur · melding bij problemen
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 60000
+          mappings:
+            - field: schijf_status
+              label: Status
+            - field: schijf_slijtage
+              label: Versleten
+            - field: schijf_geschreven
+              label: Geschreven
+            - field: schijf_uren
+              label: Uren aan
+- Stand wisselen:
+    - Automatisch:
+        icon: mdi-calendar-clock
+        href: http://192.168.0.2:9101/mode?set=auto
+        target: _self
+        description: Volg het schema
+    - Stil:
+        icon: mdi-weather-night
+        href: http://192.168.0.2:9101/mode?set=night
+        target: _self
+        description: Zuinig, geen turbo
+    - Normaal:
+        icon: mdi-speedometer-medium
+        href: http://192.168.0.2:9101/mode?set=day
+        target: _self
+        description: Turbo als nodig
+    - Performance:
+        icon: mdi-rocket-launch
+        href: http://192.168.0.2:9101/mode?set=performance
+        target: _self
+        description: Volle kracht (luider)
+    - Uren aanpassen:
+        icon: mdi-clock-edit-outline
+        href: http://192.168.0.2:9101/schema
+        target: _self
+        description: Wanneer stil?
+- Jellyfin:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: http://jellyfin.thuis
+        description: Films en series
+        siteMonitor: http://192.168.0.101:8096
+        widget:
+          type: jellyfin
+          version: 2
+          url: http://192.168.0.101:8096
+          key: <API_KEY>
+          enableBlocks: true
+          fields: ["movies", "series", "episodes"]
+          enableNowPlaying: true
+          enableUser: true
+          showEpisodeNumber: true
+          expandOneStreamToTwoRows: true
+        proxmoxNode: pve
+        proxmoxVMID: 101
+        proxmoxType: lxc
+- Media:
+    - iSponsorBlockTV:
+        icon: youtube.png
+        description: YouTube-reclame weg op Apple TV
+        proxmoxNode: pve
+        proxmoxVMID: 103
+        proxmoxType: lxc
+    - Minecraft:
+        icon: minecraft.png
+        href: http://minecraft.thuis
+        description: Survival-wereld · Java + Bedrock
+        proxmoxNode: pve
+        proxmoxVMID: 105
+        proxmoxType: lxc
+        widget:
+          type: minecraft
+          url: udp://192.168.0.153:25565
+- Netwerk:
+    - Pi-hole:
+        icon: pi-hole.png
+        href: http://pihole.thuis
+        description: Reclame blokkeren in huis
+        siteMonitor: http://192.168.0.150:8282/admin/
+        proxmoxNode: pve
+        proxmoxVMID: 102
+        proxmoxType: lxc
+        widget:
+          type: pihole
+          url: http://192.168.0.150:8282
+          version: 6
+          fields: ["blocked", "blocked_percent"]
+    - Beveiligingsscan:
+        icon: greenbone.png
+        href: http://192.168.0.2:9101/scanrapport
+        description: Zoekt lekken op je netwerk
+        proxmoxNode: pve
+        proxmoxVMID: 106
+        proxmoxType: lxc
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 60000
+          mappings:
+            - field: { scan: hoog }
+              label: Hoog
+            - field: { scan: middel }
+              label: Middel
+            - field: { scan: laag }
+              label: Laag
+            - field: { scan: datum }
+              label: Laatste scan
+    - Router:
+        icon: tp-link.png
+        href: http://router.thuis
+        description: TP-Link TL-WR841N
+        ping: 192.168.0.1
+    - Wazuh (SIEM):
+        icon: wazuh.png
+        href: http://wazuh.thuis
+        description: Bewaakt alle toestellen + nep-NAS (honeypot)
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 60000
+          mappings:
+            - field: {wazuh: toestellen}
+              label: Bewaakt
+            - field: {wazuh: ernstig}
+              label: Ernstig vandaag
+            - field: {wazuh: aandacht}
+              label: Aandacht
+            - field: {wazuh: honeypot}
+              label: Honeypot
+- Handig:
+    - Prijsalarm:
+        icon: changedetection.png
+        href: http://prijzen.thuis
+        description: Prijs- en voorraadmeldingen
+        siteMonitor: http://changedetection:5000
+    - Dashboard:
+        icon: homepage.png
+        description: Deze pagina
+        proxmoxNode: pve
+        proxmoxVMID: 104
+        proxmoxType: lxc
+- Opslag:
+    - Hoofdschijf:
+        icon: mdi-harddisk
+        description: Media, downloads, back-ups
+        widget:
+          type: customapi
+          url: https://192.168.0.2:8006/api2/json/nodes/pve/storage/local/status
+          refreshInterval: 60000
+          headers:
+            Authorization: PVEAPIToken=root@pam!dashboard=<PROXMOX_API_TOKEN>
+          mappings:
+            - field: {data: used}
+              label: Gebruikt
+              format: bytes
+            - field: {data: avail}
+              label: Vrij
+              format: bytes
+            - field: {data: total}
+              label: Totaal
+              format: bytes
+    - Container-opslag:
+        icon: mdi-harddisk
+        description: Schijven van de containers
+        widget:
+          type: customapi
+          url: https://192.168.0.2:8006/api2/json/nodes/pve/storage/local-lvm/status
+          refreshInterval: 60000
+          headers:
+            Authorization: PVEAPIToken=root@pam!dashboard=<PROXMOX_API_TOKEN>
+          mappings:
+            - field: {data: used}
+              label: Gebruikt
+              format: bytes
+            - field: {data: avail}
+              label: Vrij
+              format: bytes
+            - field: {data: total}
+              label: Totaal
+              format: bytes
+    - Back-up:
+        icon: mdi-cloud-lock
+        description: Elke nacht 02:00 via Backup Server, versleuteld naar OneDrive
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 30000
+          mappings:
+            - field: laatste
+              label: Laatste
+            - field: backup
+              label: Back-up
+            - field: onedrive
+              label: OneDrive
+    - Backup Server:
+        icon: proxmox.png
+        href: http://pbs.thuis
+        description: Alleen wijzigingen · tot 3 maanden terug
+        widget:
+          type: proxmoxbackupserver
+          url: https://192.168.0.155:8007
+          username: dashboard@pbs!homepage
+          password: <API_TOKEN>
+          fields: ["datastore_usage", "failed_tasks_24h", "memory_usage"]

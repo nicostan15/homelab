@@ -1,0 +1,43 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: "192.168.0.151,dashboard.thuis,dashboard"
+    volumes:
+      - ./config:/app/config
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports: ["80:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  changedetection:
+    image: ghcr.io/dgtlmoon/changedetection.io:latest
+    container_name: changedetection
+    restart: unless-stopped
+    environment:
+      BASE_URL: http://prijzen.thuis
+      TZ: Europe/Brussels
+    volumes:
+      - ./changedetection:/datastore
+  bedrockconnect:
+    image: pugmatt/bedrock-connect:latest
+    container_name: bedrockconnect
+    restart: unless-stopped
+    ports: ["19132:19132/udp", "19132:19132/tcp"]
+    volumes:
+      - ./bedrockconnect:/data
+    command: ["nodb=true", "custom_servers=/data/servers.json", "featured_servers=true", "user_servers=true"]
+
+  scrutiny:
+    image: ghcr.io/analogj/scrutiny:v0.10.0-omnibus
+    container_name: scrutiny
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    volumes:
+      - ./scrutiny/config:/opt/scrutiny/config
+      - ./scrutiny/influxdb:/opt/scrutiny/influxdb

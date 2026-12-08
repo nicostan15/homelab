@@ -1,0 +1,11 @@
+
+
+  <!-- Active response: aanvaller 10 minuten blokkeren op ALLE toestellen -->
+  <active-response>
+    <command>firewall-drop</command>
+    <location>all</location>
+    <!-- 5712/5720/5763: SSH brute force, 100201: inlogpoging op de honeypot -->
+    <rules_id>5712,5720,5763,100201</rules_id>
+    <timeout>600</timeout>
+  </active-response>
+

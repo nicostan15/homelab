@@ -1,0 +1,46 @@
+{
+	auto_https off
+	admin off
+}
+http://dashboard.thuis, http://192.168.0.151, http://dashboard {
+	reverse_proxy homepage:3000
+}
+http://jellyfin.thuis, http://jellyfin.local {
+	reverse_proxy 192.168.0.101:8096
+}
+http://pihole.thuis {
+	redir / /admin/
+	reverse_proxy 192.168.0.150:8282
+}
+http://proxmox.thuis {
+	redir https://192.168.0.2:8006{uri}
+}
+http://prijzen.thuis {
+	reverse_proxy changedetection:5000
+}
+http://scan.thuis {
+	reverse_proxy 192.168.0.152:9392
+}
+http://minecraft.thuis {
+	reverse_proxy https://192.168.0.153:8443 {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+http://schijven.thuis {
+	reverse_proxy scrutiny:8080
+}
+http://wazuh.thuis {
+	reverse_proxy https://192.168.0.154:443 {
+		# Wazuh zet zijn login-cookie op Secure (alleen https); hier is het http, dus die vlag weghalen
+		header_down Set-Cookie "(?i);\s*Secure" ""
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+http://pbs.thuis {
+	# de webinterface zet zijn login-cookie zelf als Secure: werkt alleen via https
+	redir https://192.168.0.155:8007{uri}
+}
