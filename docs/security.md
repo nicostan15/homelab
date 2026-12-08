@@ -58,3 +58,7 @@ A full scan uses a lot of RAM (about 6 GB), so the container is off and only sta
 5. container off
 
 The first scan found weak SSH MACs among other things (fixed with `sshd-10-sterk.conf` on every machine) and a `.git` folder that was reachable through Pi-hole's web server.
+
+The second scan found something worse: Wazuh's agent enrollment (port 1515) accepted anyone without a password. The scanner proved it by registering a fake agent called `ospd-openvas.local`. Enrollment now needs a password (`use_password` in `ossec.conf`), existing agents kept working, and the fake one is removed.
+
+It also found the Pi-hole `.git` folder again. A Pi-hole update had pulled the web interface back in. The folder is now `chmod 700`, so the web server (running as `pihole`) can't read it, and the monthly update script sets that again after every Pi-hole update.

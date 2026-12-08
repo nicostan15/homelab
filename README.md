@@ -34,6 +34,7 @@ The security side is the part I spent the most time on. Short version:
 
 - **Wazuh** with an agent on every container and on the Proxmox host
 - **Custom detection rules**, for the honeypot and to filter out false positives caused by LXC
+- **Locked agent enrollment**: new Wazuh agents need a password, found by my own scan
 - **Active response**: an SSH brute force or a login attempt on the honeypot gets the IP blocked for 10 minutes on every machine at once
 - **Honeypot** with fake services (FTP, SSH, Telnet, a NAS login page, MySQL, VNC, Redis)
 - **Weekly scan** with Greenbone, the report shows up as a short summary on my phone

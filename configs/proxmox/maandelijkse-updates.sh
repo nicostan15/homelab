@@ -84,6 +84,8 @@ for id in $(pct list | awk 'NR>1 && $2=="running" && $1!=106 {print $1}'); do
   if [ "$NAAM" = pihole ] && pct exec $id -- test -x /usr/local/bin/pihole; then
     if [ $TEST = 0 ]; then
       pct exec $id -- /usr/local/bin/pihole -up >/tmp/pihole-up.log 2>&1 && EXTRA=" + Pi-hole zelf" || FOUT+="Pi-hole-update, "
+      # .git van de webinterface niet via de webserver tonen (gevonden door Greenbone)
+      pct exec $id -- chmod 700 /var/www/html/admin/.git /var/www/html/admin/.github /var/www/html/admin.old 2>/dev/null
     fi
   fi
   # Docker-apps (dashboard, prijsalarm): nieuwste versies ophalen
