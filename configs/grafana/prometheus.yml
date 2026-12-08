@@ -1,0 +1,33 @@
+# Prometheus: haalt elke 30 seconden de meetwaarden op van de thuisserver
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Proxmox host: CPU, RAM, temperaturen, schijf, netwerk + homelab_* (stroom, Wazuh, back-ups, scan)
+  - job_name: node
+    static_configs:
+      - targets: ['192.168.0.2:9100']
+        labels:
+          instance: pve
+
+  # Proxmox API: status en verbruik per container
+  - job_name: pve
+    metrics_path: /pve
+    params:
+      module: [default]
+      cluster: ['1']
+      node: ['1']
+    static_configs:
+      - targets: ['127.0.0.1']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: instance
+        replacement: pve
+      - target_label: __address__
+        replacement: 192.168.0.2:9221

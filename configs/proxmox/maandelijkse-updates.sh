@@ -1,4 +1,5 @@
 #!/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Maandelijkse updates: eerste zondag van de maand om 05:00 (na de back-up).
 # Werkt de Proxmox-server en de draaiende containers bij en stuurt een samenvatting via ntfy.
 # Gebruik: maandelijkse-updates.sh [--nu] [--test]
@@ -41,6 +42,24 @@ if [ $TEST = 0 ] && [ -n "$P" ]; then
   eval "$APT dist-upgrade" >/dev/null || FOUT+="Proxmox-server, "
 fi
 samenvat "Proxmox-server" "$P"
+# --- opruimen: oude kernels (houdt de draaiende + de 2 nieuwste), apt-cache ---
+opruimen_server() {
+  local nieuwste=$(ls -v /boot/vmlinuz-*-pve 2>/dev/null | tail -2 | sed 's#.*/vmlinuz-##' | paste -sd" ")
+  local houd="$(uname -r) $nieuwste" weg=""
+  for p in $(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'proxmox-kernel-*-pve-signed' 2>/dev/null | awk '$1=="ii"{print $2}'); do
+    v=${p#proxmox-kernel-}; v=${v%-signed}
+    case " $houd " in *" $v "*) ;; *) weg="$weg $p";; esac
+  done
+  for p in $(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'proxmox-kernel-[0-9]*' 2>/dev/null | awk '$1=="ii" && $2 !~ /-pve/ {print $2}'); do
+    s=${p#proxmox-kernel-}
+    echo " $houd " | grep -q " $s\." || weg="$weg $p"
+  done
+  [ -n "$weg" ] && { echo "oude kernels weg:$weg"; eval "$APT purge $weg" >/dev/null; }
+  eval "$APT autoremove --purge" >/dev/null
+  apt-get clean
+}
+[ $TEST = 0 ] && opruimen_server
+
 NIEUW=$(ls -t /boot/vmlinuz-* 2>/dev/null | head -1 | sed 's#.*/vmlinuz-##')
 [ -n "$NIEUW" ] && [ "$NIEUW" != "$(uname -r)" ] && HERSTART=1
 [ -f /run/reboot-required ] && HERSTART=1
@@ -56,9 +75,10 @@ for id in $(pct list | awk 'NR>1 && $2=="running" && $1!=106 {print $1}'); do
     pct delsnapshot $id voor-update >/dev/null 2>&1
     pct snapshot $id voor-update --description "Automatisch, voor de maandelijkse update" >/dev/null 2>&1
     if [ -n "$P" ]; then
-      pct exec $id -- sh -c "$APT dist-upgrade >/dev/null && apt-get -q -y autoremove >/dev/null" || FOUT+="$MOOI, "
+      pct exec $id -- sh -c "$APT dist-upgrade >/dev/null && apt-get -q -y autoremove --purge >/dev/null" || FOUT+="$MOOI, "
     fi
   fi
+  [ $TEST = 0 ] && pct exec $id -- apt-get clean
   EXTRA=""
   # Pi-hole: ook Pi-hole zelf bijwerken
   if [ "$NAAM" = pihole ] && pct exec $id -- test -x /usr/local/bin/pihole; then
@@ -69,7 +89,7 @@ for id in $(pct list | awk 'NR>1 && $2=="running" && $1!=106 {print $1}'); do
   # Docker-apps (dashboard, prijsalarm): nieuwste versies ophalen
   if pct exec $id -- test -f /opt/homepage/docker-compose.yml; then
     if [ $TEST = 0 ]; then
-      OUT=$(pct exec $id -- sh -c "cd /opt/homepage && docker compose pull 2>&1 && docker compose up -d 2>&1 && docker image prune -f >/dev/null")
+      OUT=$(pct exec $id -- sh -c "cd /opt/homepage && docker compose pull 2>&1 && docker compose up -d 2>&1 && docker image prune -af >/dev/null")
       echo "$OUT" | grep -qiE "Recreate|Pulled|Downloaded newer" && EXTRA=" + apps vernieuwd"
       echo "$OUT" | grep -qi "error" && FOUT+="Docker-apps, "
     fi

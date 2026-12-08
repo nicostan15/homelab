@@ -1,4 +1,5 @@
 #!/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Controleert de server en stuurt een melding (ntfy) bij een NIEUW probleem en wanneer het weer opgelost is.
 # Gebruik: server-meldingen.sh            -> controle (elke 5 min via cron)
 #          server-meldingen.sh stuur "titel" "tekst" [prioriteit]

@@ -22,6 +22,7 @@ Everything runs on one mini PC with Proxmox. Every service lives in its own LXC 
 | Honeypot | OpenCanary pretending to be a NAS. Nobody should ever go there, so every touch is suspicious |
 | Greenbone | Vulnerability scanner. Scans the whole network every Monday and is turned off the rest of the week |
 | Backup Server | Proxmox Backup Server, daily incremental backups with deduplication |
+| Grafana | Grafana + Prometheus. Graphs of everything on the server, kept for 90 days |
 | Minecraft | Paper server with Crafty as admin panel. Java and Bedrock players (consoles too) can play together through Geyser |
 | iSponsorBlockTV | Skips sponsored segments in YouTube on the Apple TV |
 
@@ -47,9 +48,19 @@ Every night a backup goes to Proxmox Backup Server. It only stores what changed,
 
 More in [docs/backups.md](docs/backups.md).
 
+## Monitoring
+
+Prometheus collects metrics every 30 seconds and Grafana turns them into graphs:
+
+- **node exporter** on the Proxmox host: CPU, RAM, temperatures, disk and network
+- **pve exporter** with a read only API token: CPU and RAM per container
+- **my own metrics** through a small Python script: power usage, Wazuh alerts, honeypot hits, backup status and the last Greenbone scan
+
+My own "Homelab" dashboard puts all of that on one page, next to two community dashboards for the details. More in [docs/monitoring.md](docs/monitoring.md).
+
 ## Maintenance
 
-- **Updates**: on the first Sunday of the month a script updates the host and every container. It takes a snapshot first and sends a summary afterwards
+- **Updates**: on the first Sunday of the month a script updates the host and every container. It takes a snapshot first, cleans up old kernels and downloaded packages and sends a summary afterwards
 - **Notifications** through [ntfy](https://ntfy.sh): container down, disk almost full, backup failed, attack detected…
 - **Disk health** with Scrutiny (SMART), every 6 hours
 - **Power modes**: at night the CPU runs in power-saving mode without turbo, during the day it's allowed to boost. Can also be switched with buttons on the dashboard
@@ -64,6 +75,7 @@ configs/
   honeypot/    OpenCanary config
   greenbone/   weekly scan and summary
   backup/      backup jobs and the OneDrive hook
+  grafana/     Prometheus config, my own metrics script and the Homelab dashboard
 docs/          explanations
 ```
 
@@ -75,3 +87,5 @@ Passwords and tokens are replaced with `<PLACEHOLDERS>`. The comments and messag
 - That a vulnerability scan also finds things in your own setup (weak SSH settings, an exposed `.git` folder in Pi-hole)
 - How reverse proxies, cookies and https fit together. Wazuh and the backup server didn't work behind Caddy at first because their login cookie was `Secure` and I was using plain http
 - Backups only matter if you actually check them
+- Scripts that work fine when you run them yourself can fail in cron. Cron has a much shorter `PATH`, so `pct` wasn't found. Because of that my "container down" alert never worked and the weekly scan stopped after 30 seconds. Now every script sets its own `PATH`
+- Docker doesn't clean up after itself. Every Greenbone update left the old images behind until the disk was 100% full and the database crashed. The weekly job now removes old images after every scan

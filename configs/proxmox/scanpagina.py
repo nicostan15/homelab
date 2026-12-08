@@ -15,6 +15,7 @@ TOESTELLEN = {
     "192.168.0.154": "Wazuh (beveiligingsmonitor)",
     "192.168.0.155": "Backup Server",
     "192.168.0.156": "Honeypot (nep-NAS, mag verdacht lijken)",
+    "192.168.0.157": "Grafana (grafieken)",
     "192.168.0.112": "Apple-toestel (Apple TV?)",
 }
 

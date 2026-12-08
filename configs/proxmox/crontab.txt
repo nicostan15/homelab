@@ -1,3 +1,5 @@
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 0 12 * * 1 root /usr/local/sbin/greenbone-week.sh
 0 5 1-7 * * root /usr/local/sbin/maandelijkse-updates.sh
 0 */6 * * * root /usr/local/bin/scrutiny-collector run --api-endpoint http://192.168.0.151:8090 >/var/log/scrutiny-collector.log 2>&1
+* * * * * root /usr/local/bin/homelab-metrics.py >/dev/null 2>&1
