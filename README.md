@@ -58,6 +58,11 @@ Prometheus collects metrics every 30 seconds and Grafana turns them into graphs:
 
 My own "Homelab" dashboard puts all of that on one page, next to two community dashboards for the details. More in [docs/monitoring.md](docs/monitoring.md).
 
+On the Homepage dashboard itself:
+
+- **Internet speed**: [Speedtest Tracker](https://github.com/alexjustesen/speedtest-tracker) runs a test every 2 hours and keeps a year of results, so I can see when the connection is slow
+- **Network traffic**: the dashboard API measures the traffic of every container every 10 seconds and shows which one is the busiest right now
+
 ## Maintenance
 
 - **Updates**: on the first Sunday of the month a script updates the host and every container. It takes a snapshot first, cleans up old kernels and downloaded packages and sends a summary afterwards
@@ -88,4 +93,5 @@ Passwords and tokens are replaced with `<PLACEHOLDERS>`. The comments and messag
 - How reverse proxies, cookies and https fit together. Wazuh and the backup server didn't work behind Caddy at first because their login cookie was `Secure` and I was using plain http
 - Backups only matter if you actually check them
 - Scripts that work fine when you run them yourself can fail in cron. Cron has a much shorter `PATH`, so `pct` wasn't found. Because of that my "container down" alert never worked and the weekly scan stopped after 30 seconds. Now every script sets its own `PATH`
+- Check the whole path before buying new cables. My server was stuck at 100 Mbit/s, and a new cable changed nothing. `ethtool` showed the other side only offered 10/100: the old TP-Link router behind the Proximus box was the bottleneck
 - Docker doesn't clean up after itself. Every Greenbone update left the old images behind until the disk was 100% full and the database crashed. The weekly job now removes old images after every scan

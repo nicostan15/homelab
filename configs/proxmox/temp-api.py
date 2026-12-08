@@ -116,6 +116,44 @@ def wazuh():
     return d
 
 import threading
+
+# --- netwerkverkeer: elke 10 s meten, per container en voor de hele server ---
+VERKEER = {}
+def _bytes(dev):
+    try:
+        return int(read(f"/sys/class/net/{dev}/statistics/rx_bytes")) + int(read(f"/sys/class/net/{dev}/statistics/tx_bytes"))
+    except Exception:
+        return None
+def _namen():
+    n = {}
+    for f in glob.glob("/etc/pve/lxc/*.conf"):
+        try:
+            for r in open(f):
+                if r.startswith("hostname:"): n[os.path.basename(f)[:-5]] = r.split(":", 1)[1].strip()
+        except Exception: pass
+    return n
+def _verkeer_lus():
+    vorig, t0 = {}, time.time()
+    while True:
+        nu = {}
+        for p in glob.glob("/sys/class/net/veth*i0"):
+            nu[p.split("veth")[1][:-2]] = _bytes(os.path.basename(p))
+        nu["server"] = _bytes("nic0")
+        t = time.time(); dt = t - t0
+        if vorig and dt > 0:
+            rate = {k: (v - vorig[k]) * 8 / dt / 1e6 for k, v in nu.items() if v is not None and vorig.get(k) is not None and v >= vorig[k]}
+            namen = _namen()
+            ct = sorted(((v, k) for k, v in rate.items() if k != "server"), reverse=True)
+            d = {"netwerk_nu": f"{rate.get('server', 0):.1f} Mbit/s"}
+            if ct and ct[0][0] >= 0.05:
+                d["drukste"] = f"{namen.get(ct[0][1], ct[0][1])} ({ct[0][0]:.1f} Mbit/s)"
+            else:
+                d["drukste"] = "rustig"
+            VERKEER.clear(); VERKEER.update(d)
+        vorig, t0 = nu, t
+        time.sleep(10)
+def verkeer():
+    return dict(VERKEER)
 RAPL = "/sys/class/powercap/intel-rapl:0"
 EFILE = "/var/lib/server-energie.json"
 ENERGIE = {"cpu_w": 0.0}
@@ -168,6 +206,7 @@ def energie():
     }
 
 threading.Thread(target=meter, daemon=True).start()
+threading.Thread(target=_verkeer_lus, daemon=True).start()
 
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -233,7 +272,7 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Location", "http://192.168.0.151/")
             self.end_headers()
             return
-        data = temps(); data.update(mode()); data.update(energie()); data.update(schijf()); data.update(wazuh())
+        data = temps(); data.update(mode()); data.update(energie()); data.update(schijf()); data.update(wazuh()); data.update(verkeer())
         try:
             b = json.load(open('/var/lib/backup-status.json'))
             l = b.get('laatste', '-')

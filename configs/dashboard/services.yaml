@@ -168,6 +168,46 @@
           type: minecraft
           url: udp://192.168.0.153:25565
 - Netwerk:
+    - Internetsnelheid:
+        icon: speedtest-tracker.png
+        href: http://speedtest.thuis
+        description: Proximus, automatisch gemeten om de 2 uur
+        widget:
+          type: customapi
+          url: http://speedtest:80/api/speedtest/latest
+          refreshInterval: 300000
+          mappings:
+            - field:
+                data: download
+              label: Download
+              format: number
+              suffix: " Mbit/s"
+            - field:
+                data: upload
+              label: Upload
+              format: number
+              suffix: " Mbit/s"
+            - field:
+                data: ping
+              label: Ping
+              format: number
+              suffix: " ms"
+            - field:
+                data: created_at
+              label: Gemeten
+              format: relativeDate
+    - Netwerkverkeer:
+        icon: mdi-swap-vertical
+        description: Wat er nu over het netwerk van de server gaat
+        widget:
+          type: customapi
+          url: http://192.168.0.2:9101/
+          refreshInterval: 10000
+          mappings:
+            - field: netwerk_nu
+              label: Server nu
+            - field: drukste
+              label: Drukste container
     - Pi-hole:
         icon: pi-hole.png
         href: http://pihole.thuis

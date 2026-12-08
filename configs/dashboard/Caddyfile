@@ -44,3 +44,9 @@ http://pbs.thuis {
 	# de webinterface zet zijn login-cookie zelf als Secure: werkt alleen via https
 	redir https://192.168.0.155:8007{uri}
 }
+http://grafana.thuis {
+	reverse_proxy 192.168.0.157:3000
+}
+http://speedtest.thuis {
+	reverse_proxy speedtest:80
+}
