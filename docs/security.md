@@ -62,3 +62,5 @@ The first scan found weak SSH MACs among other things (fixed with `sshd-10-sterk
 The second scan found something worse: Wazuh's agent enrollment (port 1515) accepted anyone without a password. The scanner proved it by registering a fake agent called `ospd-openvas.local`. Enrollment now needs a password (`use_password` in `ossec.conf`), existing agents kept working, and the fake one is removed.
 
 It also found the Pi-hole `.git` folder again. A Pi-hole update had pulled the web interface back in. The folder is now `chmod 700`, so the web server (running as `pihole`) can't read it, and the monthly update script sets that again after every Pi-hole update.
+
+The Wazuh API on port 55000 also accepted old CBC cipher suites over TLS 1.2. `ssl_ciphers` in `api.yaml` now only allows ECDHE with AES-GCM or ChaCha20, plus TLS 1.3.
