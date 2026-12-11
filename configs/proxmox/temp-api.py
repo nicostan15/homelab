@@ -86,6 +86,8 @@ def write_conf(s, e):
 # ---- Stroomverbruik (RAPL) en kosten ----
 
 _schijf = {"t": 0, "d": {}}
+HDD = "/dev/disk/by-id/ata-WDC_WD10SPZX-21Z10T0_WD-WXN1E18H22CA"
+
 def schijf():
     # SMART-gegevens van de NVMe, 10 min gecachet
     if time.time() - _schijf["t"] < 600: return _schijf["d"]
@@ -98,6 +100,24 @@ def schijf():
         d["schijf_slijtage"] = f"{h.get('percentage_used', 0)} %"
         d["schijf_geschreven"] = f"{h.get('data_units_written', 0) * 512000 / 1e12:.1f} TB"
         d["schijf_uren"] = f"{h.get('power_on_hours', 0)} u"
+    except Exception: pass
+    # Harde schijf (USB): -n standby zodat het dashboard een slapende schijf niet wakker maakt
+    try:
+        j = json.loads(subprocess.run(["smartctl", "-j", "-n", "standby", "-H", "-A", "-d", "sat", HDD], capture_output=True, text=True, timeout=20).stdout)
+        if "ata_smart_attributes" in j:
+            a = {x["id"]: x["raw"]["value"] for x in j["ata_smart_attributes"]["table"]}
+            fout = a.get(5, 0) + a.get(197, 0) + a.get(198, 0)
+            ok = j.get("smart_status", {}).get("passed")
+            d["hdd_status"] = "Gezond" if ok and fout == 0 else "LET OP"
+            d["hdd_temp"] = f"{j.get('temperature', {}).get('current', '?')} °C"
+            d["hdd_fouten"] = str(fout)
+            d["hdd_uren"] = f"{a.get(9, 0)} u"
+        elif _schijf["d"].get("hdd_status"):
+            for k in ("hdd_status", "hdd_temp", "hdd_fouten", "hdd_uren"):
+                d[k] = _schijf["d"].get(k, "?")
+            d["hdd_temp"] = "slaapt"
+        else:
+            d["hdd_status"] = "Niet gevonden"
     except Exception: pass
     _schijf.update(t=time.time(), d=d)
     return d
@@ -229,6 +249,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/minecraft-uitleg":
             body = mcpagina.pagina().encode()
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(body); return
+        if u.path == "/handleiding":
+            body = open("/usr/local/share/handleiding.html", "rb").read()
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(body); return
         if u.path == "/scanrapport":
             body = scanpagina.pagina().encode()
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(body); return
@@ -249,6 +272,13 @@ class H(BaseHTTPRequestHandler):
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             elif m == "uit" and not bezig:
                 subprocess.Popen(["systemd-run", "--unit=scanner-uit", "--collect", "--quiet", "pct", "shutdown", "106", "--timeout", "120"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            self.send_response(302); self.send_header("Location", "http://192.168.0.151/"); self.end_headers(); return
+        if u.path == "/scan":
+            bezig = subprocess.run(["pgrep", "-f", "greenbone-week.sh"], stdout=subprocess.DEVNULL).returncode == 0
+            if not bezig:
+                subprocess.Popen(["systemd-run", "--unit=scan-handmatig", "--collect", "--quiet",
+                                  "/usr/local/sbin/greenbone-week.sh"],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             self.send_response(302); self.send_header("Location", "http://192.168.0.151/"); self.end_headers(); return
         if u.path == "/schema":

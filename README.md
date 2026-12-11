@@ -8,7 +8,8 @@ Everything runs on one mini PC with Proxmox. Every service lives in its own LXC 
 
 - Mini PC with an Intel i5-12450H
 - 20 GB RAM
-- 512 GB NVMe SSD (+ 1 TB hard drive for media and backups)
+- 512 GB NVMe SSD for Proxmox and the containers
+- 1 TB 2.5" hard drive (WD Blue, USB 3) for movies and shows, mounted by UUID with `nofail` so the server still boots without it
 - Regular TP-Link router, nothing special
 
 ## What's running
@@ -16,7 +17,7 @@ Everything runs on one mini PC with Proxmox. Every service lives in its own LXC 
 | Container | What it does |
 |---|---|
 | Pi-hole | DNS for the whole house, blocks ads and trackers. Also local names like `jellyfin.thuis` |
-| Jellyfin | Streaming movies and shows, with hardware transcoding on the iGPU (Intel QSV) |
+| Jellyfin | Streaming movies and shows from the hard drive, with hardware transcoding on the iGPU (Intel QSV) |
 | Dashboard | [Homepage](https://gethomepage.dev) with all services, temperatures, power usage and buttons. Caddy in front as reverse proxy |
 | Wazuh | SIEM. Collects logs from every container and the host, sends alerts and blocks attackers |
 | Honeypot | OpenCanary pretending to be a NAS. Nobody should ever go there, so every touch is suspicious |
@@ -68,7 +69,7 @@ On the Homepage dashboard itself:
 
 - **Updates**: on the first Sunday of the month a script updates the host and every container. It takes a snapshot first, cleans up old kernels and downloaded packages and sends a summary afterwards
 - **Notifications** through [ntfy](https://ntfy.sh): container down, disk almost full, backup failed, attack detected…
-- **Disk health** with Scrutiny (SMART), every 6 hours
+- **Disk health** with Scrutiny (SMART) every 6 hours for the NVMe and the hard drive. smartd runs a short self-test every Sunday and a long one every month, and sends problems (bad sectors, failed test, too hot) to my phone through ntfy
 - **Power modes**: at night the CPU runs in power-saving mode without turbo, during the day it's allowed to boost. Can also be switched with buttons on the dashboard
 
 ## Folders
@@ -96,3 +97,4 @@ Passwords and tokens are replaced with `<PLACEHOLDERS>`. The comments and messag
 - Scripts that work fine when you run them yourself can fail in cron. Cron has a much shorter `PATH`, so `pct` wasn't found. Because of that my "container down" alert never worked and the weekly scan stopped after 30 seconds. Now every script sets its own `PATH`
 - Check the whole path before buying new cables. My server was stuck at 100 Mbit/s, and a new cable changed nothing. `ethtool` showed the other side only offered 10/100: the old TP-Link router behind the Proximus box was the bottleneck
 - Docker doesn't clean up after itself. Every Greenbone update left the old images behind until the disk was 100% full and the database crashed. The weekly job now removes old images after every scan
+- Not every M.2 slot takes every M.2 SSD. The old laptop SSD (Kingston, B+M key) is SATA, the free slot in the mini PC only speaks NVMe. `lspci -vv` showed the slot saw a card (`PresDet+`) but never got a link (`Width x0`). The notches and the "Serial ATA" logo on the label tell you before you open the case

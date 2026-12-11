@@ -90,20 +90,20 @@
     - Schijfgezondheid:
         icon: scrutiny.png
         href: http://schijven.thuis
-        description: SSD-controle elke 6 uur · melding bij problemen
+        description: SSD + harde schijf · elke 6 uur · melding bij problemen
         widget:
           type: customapi
           url: http://192.168.0.2:9101/
           refreshInterval: 60000
           mappings:
             - field: schijf_status
-              label: Status
+              label: SSD
             - field: schijf_slijtage
-              label: Versleten
-            - field: schijf_geschreven
-              label: Geschreven
-            - field: schijf_uren
-              label: Uren aan
+              label: SSD versleten
+            - field: hdd_status
+              label: HDD
+            - field: hdd_temp
+              label: HDD temp
 - Stand wisselen:
     - Automatisch:
         icon: mdi-calendar-clock
@@ -278,7 +278,7 @@
 - Opslag:
     - Hoofdschijf:
         icon: mdi-harddisk
-        description: Media, downloads, back-ups
+        description: Systeem, containers, back-ups
         widget:
           type: customapi
           url: https://192.168.0.2:8006/api2/json/nodes/pve/storage/local/status
@@ -301,6 +301,25 @@
         widget:
           type: customapi
           url: https://192.168.0.2:8006/api2/json/nodes/pve/storage/local-lvm/status
+          refreshInterval: 60000
+          headers:
+            Authorization: PVEAPIToken=root@pam!dashboard=<PROXMOX_API_TOKEN>
+          mappings:
+            - field: {data: used}
+              label: Gebruikt
+              format: bytes
+            - field: {data: avail}
+              label: Vrij
+              format: bytes
+            - field: {data: total}
+              label: Totaal
+              format: bytes
+    - Harde schijf:
+        icon: mdi-harddisk
+        description: Films en series · 1 TB via USB
+        widget:
+          type: customapi
+          url: https://192.168.0.2:8006/api2/json/nodes/pve/storage/hdd/status
           refreshInterval: 60000
           headers:
             Authorization: PVEAPIToken=root@pam!dashboard=<PROXMOX_API_TOKEN>
