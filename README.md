@@ -9,7 +9,7 @@ Everything runs on one mini PC with Proxmox. Every service lives in its own LXC 
 - Mini PC with an Intel i5-12450H
 - 20 GB RAM
 - 512 GB NVMe SSD for Proxmox and the containers
-- 1 TB 2.5" hard drive (WD Blue, USB 3) for movies and shows, mounted by UUID with `nofail` so the server still boots without it
+- 1 TB 2.5" hard drive (WD Blue, USB 3) for movies and shows, mounted by UUID with `nofail` so the server still boots without it. The empty mount point is `chattr +i`, so if the drive is ever missing nothing can fill up the NVMe by writing into it
 - Regular TP-Link router, nothing special
 
 ## What's running
